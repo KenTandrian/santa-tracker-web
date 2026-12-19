@@ -16,10 +16,10 @@
 
 
 /**
- * Is this an Android TWA?
+ * Returns whether the app is running inside an Android TWA.
  *
- * @return {boolean}
+ * @return true if the document body has `data-mode="android"`
  */
-export default function isAndroid() {
+export default function isAndroid(): boolean {
   return document.body.getAttribute('data-mode') === 'android';
 }
