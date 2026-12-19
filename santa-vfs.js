@@ -19,7 +19,7 @@ const path = require('path');
 const compileStyles = require('./build/compile-santa-sass.js');
 const compileScene = require('./build/compile-scene.js');
 const JSON5 = require('json5');
-const ts = require('typescript');
+const {transformSync} = require('oxc-transform');
 
 
 function vfsLoader(plugins) {
@@ -162,19 +162,14 @@ module.exports = (staticScope, options) => {
     },
     async load(id) {
       const src = await fsp.readFile(id, 'utf-8');
-      const {outputText, sourceMapText} = ts.transpileModule(src, {
-        fileName: id,
-        compilerOptions: {
-          target: ts.ScriptTarget.ES2020,
-          module: ts.ModuleKind.ESNext,
-          sourceMap: true,
-          inlineSources: true,
-        },
+      const result = transformSync(id, src, {
+        target: 'es2019',
+        sourcemap: true,
       });
-      return {
-        code: outputText,
-        map: sourceMapText ? JSON.parse(sourceMapText) : null,
-      };
+      if (result.errors.length) {
+        throw new Error(result.errors.map((e) => e.message).join('\n'));
+      }
+      return {code: result.code, map: result.map};
     },
   };
 

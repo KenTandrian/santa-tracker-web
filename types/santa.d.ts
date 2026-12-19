@@ -1,7 +1,5 @@
-import type {CSSResult} from 'lit-element';
-
 declare module '*.css' {
-  const styles: CSSResult;
+  const styles: import('lit-element').CSSResult;
   export default styles;
 }
 

@@ -24,11 +24,11 @@ const assetRoot = _static`img/sleigh`;
 
 
 /**
- * @param {number} heading to find direction for
- * @return {string} direction to render
+ * @param heading to find direction for
+ * @return direction to render
  */
-function dirForHeading(heading) {
-  if (isNaN(heading) || typeof heading !== 'number') {
+function dirForHeading(heading: number | undefined): string {
+  if (typeof heading !== 'number' || Number.isNaN(heading)) {
     return 's';  // default to 's' as it looks sane
   }
   const offset = 360 / (santaDir.length * 2);                   // 27.5 deg
@@ -52,6 +52,9 @@ common.preload.assets(...urls.map((raw) => `${assetRoot}/${raw}`));
 
 
 class SantaSantaElement extends LitElement {
+  declare heading: number | undefined;
+  declare stop: boolean | undefined;
+
   static get styles() { return [styles]; }
 
   static get properties() {
@@ -63,7 +66,7 @@ class SantaSantaElement extends LitElement {
 
   render() {
     const dir = dirForHeading(this.heading);
-    const mode = Math.floor(Math.abs(this.heading) % 2);  // could be decimal
+    const mode = Math.floor(Math.abs(this.heading ?? 0) % 2);  // could be decimal
     return html`
 <div id="outer">
   <button>${_msg`santasearch_character_santa`}</button>
@@ -79,3 +82,9 @@ class SantaSantaElement extends LitElement {
 }
 
 customElements.define('santa-santa', SantaSantaElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'santa-santa': SantaSantaElement;
+  }
+}
