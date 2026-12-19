@@ -78,17 +78,31 @@ async function processSourceMap(buf, root='../../') {
   return o;
 }
 
+const MAX_CONCURRENT_COMPILES = Number(process.env.CLOSURE_CONCURRENCY) || 4;
+let activeCompiles = 0;
+const compileQueue = [];
 
 /**
  * @param {!closureCompiler.compiler} compiler
- * @return {!Promise<string>}
+ * @return {!Promise<{status: number, code: string, log: string}>}
  */
 function invokeCompiler(compiler) {
   return new Promise((resolve) => {
-    const compilerCallback = (status, stdout, stderr) => {
-      resolve({status, code: stdout, log: stderr});
+    const run = () => {
+      activeCompiles++;
+      compiler.run((status, stdout, stderr) => {
+        activeCompiles--;
+        if (compileQueue.length) {
+          compileQueue.shift()();
+        }
+        resolve({status, code: stdout, log: stderr});
+      });
     };
-    compiler.run(compilerCallback);
+    if (activeCompiles < MAX_CONCURRENT_COMPILES) {
+      run();
+    } else {
+      compileQueue.push(run);
+    }
   });
 }
 
