@@ -14,12 +14,19 @@
  * limitations under the License.
  */
 
+export interface CountdownParts {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  count: number;
+}
 
 /**
  * @param {number} ms to format
  * @return {string}
  */
-export function formatDuration(ms) {
+export function formatDuration(ms: number): string {
   let prefix = '';
   if (ms < 0) {
     prefix = '-';
@@ -57,7 +64,7 @@ export function formatDuration(ms) {
  * @param {number} ms countdown in milliseconds
  * @return {{days: number, hours: number, minutes: number, seconds: number, count: number}}
  */
-export function countdownSplit(ms) {
+export function countdownSplit(ms: number): CountdownParts {
   const totalSeconds = Math.ceil(Math.max(0, ms || 0) / 1000);
   const seconds = totalSeconds % 60;
   const totalMinutes = (totalSeconds - seconds) / 60;
