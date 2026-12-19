@@ -14,13 +14,17 @@
  * limitations under the License.
  */
 
-export const withinFrame = window.parent && window.parent != window;
+export const withinFrame: boolean = Boolean(window.parent && window.parent != window);
 
 /**
- * @param {function(*): void} callback to invoke when data is received
- * @return {function(*) void} to send across channel, but does nothing if not in frame
+ * Establishes a MessageChannel with the parent frame.
+ *
+ * @param callback invoked when data is received from the parent frame
+ * @return function to send data across the channel (no-op if not in a frame)
  */
-export function parent(callback) {
+export function parent<In = unknown, Out = unknown>(
+  callback: (data: In) => void,
+): (data: Out) => void {
   if (!withinFrame) {
     return () => {};  // literally do nothing
   }

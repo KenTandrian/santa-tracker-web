@@ -28,14 +28,17 @@ import {resolvable} from './promises.js';
  * to its parent before load. But there are cases when no resources are required and the script
  * runs late.
  *
- * @param {!HTMLIframeElement} frame
- * @param {number=} timeout
- * @return {!Promise<*>}
+ * @param frame iframe element to listen for a message from
+ * @param timeout milliseconds to wait after load before resolving with `undefined`
+ * @return promise resolving to the first message payload, or `undefined` on timeout
  */
-export function prepareMessage(frame, timeout = 10 * 1000) {
-  const {promise, resolve} = resolvable();
+export function prepareMessage<T = unknown>(
+  frame: HTMLIFrameElement,
+  timeout = 10 * 1000
+): Promise<T | undefined> {
+  const {promise, resolve} = resolvable<T | undefined>();
 
-  const handler = (ev) => {
+  const handler = (ev: MessageEvent<T>) => {
     if (ev.source === frame.contentWindow) {
       resolve(ev.data);
     }

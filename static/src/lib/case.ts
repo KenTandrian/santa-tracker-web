@@ -16,10 +16,12 @@
 
 
 /**
- * @param {string} arg to flatten from e.g. "fooBar" to "foo-bar"
- * @return {string}
+ * Converts a camelCase string to kebab-case (e.g. `"fooBar"` to `"foo-bar"`).
+ *
+ * @param arg camelCase string to convert
+ * @return kebab-case string
  */
-export function dashCamelCase(arg) {
+export function dashCamelCase(arg: string): string {
   return arg.replace(/[A-Z]/g, (v) => {
     return '-' + v.toLowerCase();
   });

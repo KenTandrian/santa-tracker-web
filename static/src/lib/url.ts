@@ -18,11 +18,12 @@
 /**
  * Joins the given URL and any following paths.
  *
- * @param {string|!URL} url to start with
- * @param  {...string} paths to append
+ * @param url base URL string or URL object to start with
+ * @param paths path segments to append
+ * @return joined absolute URL string
  */
-export function join(url, ...paths) {
-  let u = new URL(url, window.location);  // 2nd arg only needed in single-domain serving
+export function join(url: string | URL, ...paths: string[]): string {
+  let u = new URL(url, window.location.href);  // 2nd arg only needed in single-domain serving
 
   while (paths.length) {
     let next = String(paths.shift());

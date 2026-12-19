@@ -14,30 +14,36 @@
  * limitations under the License.
  */
 
-
-export function findClosestLink(ev) {
+/**
+ * Finds the outermost `<a>` element with an `href` along an event's composed path
+ * (works across shadow DOM boundaries where `closest()` does not).
+ *
+ * @param ev DOM event to inspect
+ * @return matching anchor element, or `null` if none found
+ */
+export function findClosestLink(ev: Event): HTMLAnchorElement | null {
   // can't use closest() when shadow DOM is involved
   const path = ev.composedPath();
   path.reverse();
   for (const cand of path) {
-    if (cand.localName === 'a' && cand.href) {
+    if (cand instanceof HTMLAnchorElement && cand.href) {
       return cand;
     }
   }
   return null;
 }
 
-export function urlFromClickEvent(ev) {
+/**
+ * Extracts a URL from a primary-button click event on a link.
+ *
+ * @param ev click event to inspect
+ * @return parsed URL of the clicked link, or `null` if ignored or not on a link
+ */
+export function urlFromClickEvent(ev: MouseEvent): URL | null {
   if (ev.ctrlKey || ev.metaKey || ev.which > 1) {
     return null;  // ignore event while buttons are pressed
   }
 
-  const path = ev.composedPath();
-  path.reverse();
-  for (const cand of path) {
-    if (cand.localName === 'a' && cand.href) {
-      return new URL(cand.href);
-    }
-  }
-  return null;
+  const link = findClosestLink(ev);
+  return link ? new URL(link.href) : null;
 }
