@@ -62,7 +62,8 @@
   "devDependencies": {
     "@google-cloud/cloudbuild": "^4.5.0",
     "@google-cloud/error-reporting": "^2.0.4",
-    "@playwright/test": "^1.61.1"
+    "@playwright/test": "^1.61.1",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "protobufjs@7": "^7.5.5"
