@@ -18,11 +18,11 @@
 /**
  * Reads search params from the given string.
  * 
- * @param {string} search
- * @return {!Object<string, string>}
+ * @param search URL search string (e.g. `window.location.search`, including leading `?`)
+ * @return map of decoded parameter names to their first decoded value
  */
-export function read(search) {
-  const out = {};
+export function read(search: string): Record<string, string> {
+  const out: Record<string, string> = {};
   (search || '').substr(1).split('&').forEach((part) => {
     const p = part.split('=');
     const key = decodeURIComponent(p[0] || '');
@@ -35,12 +35,15 @@ export function read(search) {
 
 /**
  * Builds a search param string from the given Object.
- *
- * @param {!Object<string, string>} raw 
- * @return {string}
+ * 
+ * @param raw map of parameter names to values
+ * @return encoded query string prefixed with `?`, or `''` if empty
  */
-export function build(raw) {
-  const keys = Object.keys(raw || {});
+export function build(raw?: Record<string, string> | null): string {
+  if (!raw) {
+    return '';
+  }
+  const keys = Object.keys(raw);
   if (keys.length) {
     const each = keys.map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(raw[key])}`);
     return '?' + each.join('&');
