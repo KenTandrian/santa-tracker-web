@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-
-export function id() {
+/**
+ * Generates a random underscore-delimited ID prefix.
+ *
+ * @return random hex ID string (e.g. `_a1b2c3d4_`)
+ */
+export function id(): string {
   return `_${Math.random().toString(16).slice(2)}_`;
 }

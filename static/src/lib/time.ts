@@ -14,17 +14,23 @@
  * limitations under the License.
  */
 
+/**
+ * Remaining countdown time broken down into individual units.
+ */
 export interface CountdownParts {
   days: number;
   hours: number;
   minutes: number;
   seconds: number;
+  /** Number of significant units to display (4 if days > 0, down to 0 when finished). */
   count: number;
 }
 
 /**
- * @param {number} ms to format
- * @return {string}
+ * Formats a duration in milliseconds into a compact string (e.g. `1d2h3m4s`).
+ * 
+ * @param ms duration in milliseconds
+ * @return formatted duration string
  */
 export function formatDuration(ms: number): string {
   let prefix = '';
@@ -61,8 +67,8 @@ export function formatDuration(ms: number): string {
  * Splits a countdown (in ms) into days, hours, minutes, and seconds, rounding up to whole seconds
  * so the final second stays shown until zero. Does not return -ve numbers.
  *
- * @param {number} ms countdown in milliseconds
- * @return {{days: number, hours: number, minutes: number, seconds: number, count: number}}
+ * @param ms countdown in milliseconds
+ * @return remaining countdown split into days, hours, minutes, seconds, and unit count
  */
 export function countdownSplit(ms: number): CountdownParts {
   const totalSeconds = Math.ceil(Math.max(0, ms || 0) / 1000);
