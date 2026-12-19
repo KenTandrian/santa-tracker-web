@@ -19,6 +19,7 @@ const path = require('path');
 const compileStyles = require('./build/compile-santa-sass.js');
 const compileScene = require('./build/compile-scene.js');
 const JSON5 = require('json5');
+const ts = require('typescript');
 
 
 function vfsLoader(plugins) {
@@ -153,6 +154,30 @@ module.exports = (staticScope, options) => {
     },
   };
 
+  const typescriptPlugin = {
+    map(ext) {
+      if (ext === '.js') {
+        return '.ts';
+      }
+    },
+    async load(id) {
+      const src = await fsp.readFile(id, 'utf-8');
+      const {outputText, sourceMapText} = ts.transpileModule(src, {
+        fileName: id,
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2020,
+          module: ts.ModuleKind.ESNext,
+          sourceMap: true,
+          inlineSources: true,
+        },
+      });
+      return {
+        code: outputText,
+        map: sourceMapText ? JSON.parse(sourceMapText) : null,
+      };
+    },
+  };
+
   const configPlugin = {
     match(id) {
       if (id === 'prod/src/:config.json') {
@@ -205,6 +230,7 @@ module.exports = (staticScope, options) => {
   };
 
   const plugins = [
+    typescriptPlugin,
     stylesPlugin,
     configPlugin,
     languagesPlugin,

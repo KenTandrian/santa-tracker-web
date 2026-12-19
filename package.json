@@ -8,6 +8,7 @@
     "release": "./release.js",
     "staging-check": "node .cloudbuild/staging-check.js",
     "test": "playwright test",
+    "typecheck": "tsc --noEmit",
     "postinstall": "ln -s ../node_modules static/node_modules || true"
   },
   "dependencies": {
