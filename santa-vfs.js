@@ -165,6 +165,15 @@ module.exports = (staticScope, options) => {
       const result = transformSync(id, src, {
         target: 'es2019',
         sourcemap: true,
+        // Match tsconfig's ES2019 useDefineForClassFields: false so class
+        // fields don't emit @oxc-project/runtime/helpers/defineProperty imports
+        // or shadow LitElement v2 reactive accessors.
+        typescript: {
+          removeClassFieldsWithoutInitializer: true,
+        },
+        assumptions: {
+          setPublicClassFields: true,
+        },
       });
       if (result.errors.length) {
         throw new Error(result.errors.map((e) => e.message).join('\n'));
