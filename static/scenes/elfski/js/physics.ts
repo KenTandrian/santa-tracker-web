@@ -14,95 +14,79 @@
  * the License.
  */
 
-import * as vec from './vec.js';
+import type {Vector} from './vec.js';
 
 const slerpRatio = 4;
 const accelerationBar = 0.5;
 const maximumSpeed = 0.66;
 const stopBar = 0.75;  // angle at which we are trying to stop
-const initialAngle = Math.PI/2;
+const initialAngle = Math.PI / 2;
 
 export class Character {
-  constructor() {
-    /** @private {number} */
-    this._speed = 0;
-    
-    /** @private {vec.Vector} */
-    this._angle = initialAngle;
+  private _speed: number;
+  private _angle: number;
+  private _line: number;
 
-    /** @private {number} */
+  constructor() {
+    this._speed = 0;
+    this._angle = initialAngle;
     this._line = 0;
   }
 
-  /**
-   * @return {number}
-   */
-  get speed() {
+  /** Current speed. */
+  get speed(): number {
     return this._speed;
   }
 
- /**
-  * @return {number}
-  */
-  get speedRatio() {
+  /** Current speed as a fraction of maximum speed. */
+  get speedRatio(): number {
     return this._speed / maximumSpeed;
   }
 
-  /**
-   * @return {number} line width due to rotation
-   */
-  get lineWidth() {
+  /** Line width due to rotation. */
+  get lineWidth(): number {
     return this._line;
   }
 
-  /**
-   * @return {number} angle in rads
-   */
-  get angle() {
+  /** Current heading angle in radians. */
+  get angle(): number {
     return this._angle;
   }
 
-  /**
-   * @return {vec.Vector} angle vector
-   */
-  get angleVec() {
-    return {x: Math.sin(this._angle), y: Math.cos(this._angle)}
+  /** Unit direction vector for the current heading angle. */
+  get angleVec(): Vector {
+    return {x: Math.sin(this._angle), y: Math.cos(this._angle)};
   }
 
-  /**
-   * @param {number} v angle in rads
-   */
-  set angle(v) {
+  /** Sets the heading angle in radians. */
+  set angle(v: number) {
     this._angle = v;
   }
 
-  /**
-   * @export
-   */
-  crash() {
+  /** Stops the character and snaps its angle to the side on crash. */
+  crash(): void {
     this._speed = 0;
-    this._angle = math.sign(this._angle) * initialAngle;
+    this._angle = Math.sign(this._angle) * initialAngle;
   }
 
-  /**
-   * @export
-   */
-  reset() {
+  /** Resets speed, angle, and line width to their initial values. */
+  reset(): void {
     this._speed = 0;
     this._angle = initialAngle;
     this._line = 0;
   }
 
   /**
-   * @param {number} delta as fraction of second
-   * @param {?number} targetAngle in radians. 0 is straight down == positive y axis.
-   * @return {{x: number, y: number}} amount to move by
-   * @export
+   * Advances character physics by one frame.
+   *
+   * @param delta elapsed time as a fraction of a second
+   * @param targetAngle desired heading in radians (`0` is straight down / positive y-axis)
+   * @return amount to move by
    */
-  tick(delta, targetAngle) {
-    if (Number.isFinite(targetAngle)) {
+  tick(delta: number, targetAngle?: number | null): Vector {
+    if (typeof targetAngle === 'number' && Number.isFinite(targetAngle)) {
       // Clamp target angle at most being horizontal left or right 90 degrees.
-      targetAngle = Math.min(Math.max(-Math.PI/2, targetAngle), Math.PI/2);
+      targetAngle = Math.min(Math.max(-Math.PI / 2, targetAngle), Math.PI / 2);
 
       // Adjust angle towards target based on speed.
       const by = slerpRatio * delta * (maximumSpeed * 2 - this._speed);
@@ -132,4 +116,3 @@ export class Character {
     };
   }
 }
-

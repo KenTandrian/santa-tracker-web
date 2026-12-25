@@ -18,22 +18,22 @@
  * @fileoverview Basic 2D vector methods.
  */
 
-/**
- * @typedef {{
- *   x: number,
- *   y: number
- * }}
- */
-export var Vector;
+/** A 2D vector. */
+export interface Vector {
+  x: number;
+  y: number;
+}
 
-/** @type {Vector} */
-export const zero = Object.freeze({x: 0, y: 0});
+/** Frozen zero vector `{x: 0, y: 0}`. */
+export const zero: Readonly<Vector> = Object.freeze({x: 0, y: 0});
 
 /**
- * @param {Vector} vec
- * @return {Vector} the same vec, but modified
+ * Normalizes a vector in place.
+ *
+ * @param vec vector to normalize
+ * @return the same vector, normalized
  */
-function inlineUnitVec(vec) {
+function inlineUnitVec(vec: Vector): Vector {
   const dist = Math.sqrt(vec.x * vec.x + vec.y * vec.y);
   vec.x /= dist;
   vec.y /= dist;
@@ -41,29 +41,35 @@ function inlineUnitVec(vec) {
 }
 
 /**
- * @param {Vector} vec
- * @return {Vector}
+ * Returns a normalized copy of the given vector.
+ *
+ * @param vec vector to normalize
+ * @return unit vector
  */
-export function unitVec(vec) {
+export function unitVec(vec: Vector): Vector {
   return inlineUnitVec({x: vec.x, y: vec.y});
 }
 
 /**
- * @param {Vector} vecA
- * @param {Vector} vecB
- * @return {number}
+ * Returns the angle in radians between two unit vectors.
+ *
+ * @param vecA first unit vector
+ * @param vecB second unit vector
+ * @return angle in radians
  */
-export function angleBetween(vecA, vecB) {
+export function angleBetween(vecA: Vector, vecB: Vector): number {
   const dot = vecA.x * vecB.x + vecA.y * vecB.y;
   return Math.acos(dot);
 }
 
 /**
- * @param {Vector} vecA
- * @param {Vector} vecB
- * @return {Vector}
+ * Adds two vectors.
+ *
+ * @param vecA first vector
+ * @param vecB second vector
+ * @return sum vector
  */
-export function add(vecA, vecB) {
+export function add(vecA: Vector, vecB: Vector): Vector {
   return {
     x: vecA.x + vecB.x,
     y: vecA.y + vecB.y,
@@ -71,11 +77,13 @@ export function add(vecA, vecB) {
 }
 
 /**
- * @param {Vector} vec
- * @param {number} v
- * @return {Vector}
+ * Scales a vector by a scalar value.
+ *
+ * @param vec vector to scale
+ * @param v scalar multiplier
+ * @return scaled vector
  */
-export function mult(vec, v) {
+export function mult(vec: Vector, v: number): Vector {
   return {
     x: vec.x * v,
     y: vec.y * v,
@@ -83,11 +91,13 @@ export function mult(vec, v) {
 }
 
 /**
- * @param {Vector} vecA
- * @param {Vector} vecB
- * @return {Vector}
+ * Multiplies two vectors component-wise.
+ *
+ * @param vecA first vector
+ * @param vecB second vector
+ * @return component-wise product vector
  */
-export function multVec(vecA, vecB) {
+export function multVec(vecA: Vector, vecB: Vector): Vector {
   return {
     x: vecA.x * vecB.x,
     y: vecA.y * vecB.y,
@@ -97,12 +107,12 @@ export function multVec(vecA, vecB) {
 /**
  * Lerps between two vectors of any size.
  *
- * @param {Vector} vecA
- * @param {Vector} vecB
- * @param {number} part
- * @return {Vector}
+ * @param vecA start vector
+ * @param vecB end vector
+ * @param part interpolation factor
+ * @return interpolated vector
  */
-export function lerp(vecA, vecB, part) {
+export function lerp(vecA: Vector, vecB: Vector, part: number): Vector {
   return {
     x: vecA.x + (vecB.x - vecA.x) * part,
     y: vecA.y + (vecB.y - vecA.y) * part,
@@ -112,11 +122,11 @@ export function lerp(vecA, vecB, part) {
 /**
  * Returns the distance between two vectors.
  *
- * @param {Vector} vecA
- * @param {Vector} vecB
- * @return {number}
+ * @param vecA first vector
+ * @param vecB second vector
+ * @return Euclidean distance
  */
-export function dist(vecA, vecB) {
+export function dist(vecA: Vector, vecB: Vector): number {
   const dx = vecA.x - vecB.x;
   const dy = vecA.y - vecB.y;
   return Math.sqrt(dx * dx + dy * dy);
@@ -125,13 +135,13 @@ export function dist(vecA, vecB) {
 /**
  * Slerps between two unit vectors.
  *
- * @param {Vector} vecA
- * @param {Vector} vecB
- * @param {number} part
- * @return {Vector}
+ * @param vecA start unit vector
+ * @param vecB end unit vector
+ * @param part interpolation factor
+ * @return spherically interpolated unit vector
  */
-export function slerp(vecA, vecB, part) {
-  if (vecA.x === vecB.x && vecB.y === vecB.y) {
+export function slerp(vecA: Vector, vecB: Vector, part: number): Vector {
+  if (vecA.x === vecB.x && vecA.y === vecB.y) {
     return {x: vecA.x, y: vecA.y};  // make new object anyway
   }
 
