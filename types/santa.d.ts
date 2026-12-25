@@ -8,6 +8,26 @@ declare module '*.json' {
   export default value;
 }
 
+interface FirebaseRemoteConfigValue {
+  asBoolean(): boolean;
+  asNumber(): number;
+  asString(): string;
+  getSource(): 'static' | 'default' | 'remote';
+}
+
+interface FirebaseRemoteConfig {
+  settings: {
+    fetchTimeoutMillis: number;
+    minimumFetchIntervalMillis: number;
+  };
+  defaultConfig: Record<string, string | number | boolean>;
+  fetchAndActivate(): Promise<boolean>;
+  getAll(): Record<string, FirebaseRemoteConfigValue>;
+  getBoolean(key: string): boolean;
+  getNumber(key: string): number;
+  getString(key: string): string;
+}
+
 interface Window {
   santaConfig: {
     version: string;
@@ -16,5 +36,10 @@ interface Window {
     isDev?: boolean;
   };
   gtag: (...args: unknown[]) => void;
-  firebase: unknown;
+  firebase: {
+    remoteConfig(): FirebaseRemoteConfig;
+  };
+  _check?: () => void;
 }
+
+declare function gtag(...args: unknown[]): void;

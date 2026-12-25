@@ -24,16 +24,42 @@
 import {frame} from '../lib/promises.js';
 import {localStorage} from '../storage.js';
 
+/** Callback notified whenever Remote Config or the local calendar date changes. */
+export type ConfigListener = (nonce: object) => void;
+
+/** Subset of Firebase Remote Config flags used by the tracker. */
+export interface TrackerFlags {
+  routeUrl: string;
+  showTracker: boolean;
+  showPostcards: boolean;
+  useGeoIP: boolean;
+  routeJitter: number;
+}
+
+/** Snapshot entry describing a route's lock state and whether it is a video route. */
+export interface RouteSnapshotEntry {
+  locked: number | undefined;
+  video: boolean;
+}
+
+interface MemoizedConfig {
+  videos: readonly string[];
+  sceneLock: Readonly<Record<string, number>>;
+  sceneRedirect: Readonly<Record<string, string>>;
+  nav: readonly string[];
+  featured: Readonly<Record<string, string>>;
+}
+
 const firebase = window.firebase;
 const remoteConfig = firebase.remoteConfig();
-const listeners = new Set();
+const listeners = new Set<ConfigListener>();
 
-const memoized = {
-  'videos': [],
-  'sceneLock': {},
-  'sceneRedirect': {},
-  'nav': [],
-  'featured': {},
+const memoized: MemoizedConfig = {
+  videos: [],
+  sceneLock: {},
+  sceneRedirect: {},
+  nav: [],
+  featured: {},
 };
 
 const isProd = (window.location.hostname === 'santatracker.google.com');
@@ -41,15 +67,16 @@ let isOutOfDate = false;
 
 
 /**
- * @return {boolean} whether the site is out of date and needs a reload
+ * Returns whether the site is out of date and needs a reload.
+ *
+ * @return true if a newer `upgradeToVersion` is active
  */
-export function siteExpired() {
+export function siteExpired(): boolean {
   return isOutOfDate;
 }
 
 
-
-function checkUpgrade() {
+function checkUpgrade(): void {
   const siteVersion = window.santaConfig.version;
   const upgradeToVersion = remoteConfig.getString('upgradeToVersion');
   if (!upgradeToVersion || upgradeToVersion < siteVersion) {
@@ -69,27 +96,26 @@ function checkUpgrade() {
     localStorage['upgradeToVersion'] = upgradeToVersion;
     window.location.href = window.location.href;
   }
-
 }
 checkUpgrade();
 window._check = checkUpgrade;
 
 
-function refreshMemoized() {
-  for (const key in memoized) {
-    let cand;
+function refreshMemoized(): void {
+  for (const key of Object.keys(memoized) as (keyof MemoizedConfig)[]) {
+    let cand: unknown;
     try {
       cand = JSON.parse(remoteConfig.getString(key));
-    } catch (e) {
+    } catch {
       continue;  // do nothing
     }
-    memoized[key] = Object.freeze(cand);
+    (memoized as unknown as Record<keyof MemoizedConfig, unknown>)[key] = Object.freeze(cand);
   }
 }
 refreshMemoized();
 
 
-function expontentialDelay(range, failures = 0) {
+function exponentialDelay(range: number, failures = 0): number {
   return Math.pow(1.0 + (range * Math.random()), failures + 1) - (range / 2);
 }
 
@@ -100,23 +126,23 @@ function expontentialDelay(range, failures = 0) {
   let failedRefreshCount = 0;
   let refreshTimeout = 0;
 
-  async function runRefresh() {
+  async function runRefresh(): Promise<void> {
     try {
       await refresh();
       failedRefreshCount = 0;
-    } catch (e) {
+    } catch (err) {
       ++failedRefreshCount;
       console.warn('failed to refresh Remote Config', err);
     }
     queueRefresh();
   }
 
-  function queueRefresh() {
+  function queueRefresh(): void {
     // For sanity, ensure that refresh only happens every 60 seconds.
     const refreshEveryMinimum = 60;
     const seconds = Math.max(refreshEveryMinimum, remoteConfig.getNumber('refreshEvery') || 0);
 
-    const delay = 1000 * seconds * expontentialDelay(0.2, failedRefreshCount);
+    const delay = 1000 * seconds * exponentialDelay(0.2, failedRefreshCount);
     window.clearTimeout(refreshTimeout);
 
     // Values become "invalid" after half this time. This probably doesn't matter because we're not
@@ -142,9 +168,9 @@ function expontentialDelay(range, failures = 0) {
 /**
  * Adds a listener to the config.
  *
- * @param {function(!Object): void} callback
+ * @param callback listener invoked on config or date changes
  */
-export function listen(callback) {
+export function listen(callback: ConfigListener): void {
   listeners.add(callback);
 }
 
@@ -152,9 +178,9 @@ export function listen(callback) {
 /**
  * Removes a listener from the config.
  *
- * @param {function(!Object): void)} callback
+ * @param callback listener to remove
  */
-export function remove(callback) {
+export function remove(callback: ConfigListener): void {
   listeners.delete(callback);
 }
 
@@ -162,8 +188,8 @@ export function remove(callback) {
 /**
  * Notify all listeners that something has changed.
  */
-function notifyListeners() {
-  const nonce = new Object();
+function notifyListeners(): void {
+  const nonce = {};
   listeners.forEach((listener) => {
     Promise.resolve().then(() => listener(nonce));
   });
@@ -176,9 +202,9 @@ function notifyListeners() {
 (function() {
   let previousDate = (new Date()).toDateString();
 
-  function checkDate() {
+  function checkDate(): void {
     // check every ~minute on rAF
-    const next = 60 * 1000 * expontentialDelay(0.2);
+    const next = 60 * 1000 * exponentialDelay(0.2);
     frame(next).then(checkDate);
 
     const currentDate = (new Date()).toDateString();
@@ -195,10 +221,12 @@ function notifyListeners() {
  * Performs a refresh of Remote Config. This might be a no-op if the values are yet to be marked
  * invalid.
  *
- * @param {boolean=} invalidateNow whether to invalidate all values immediately
- * @return {!Promise<!Object<string, *>>}
+ * @param invalidateNow whether to invalidate all values immediately
+ * @return map of all Remote Config values
  */
-export async function refresh(invalidateNow = false) {
+export async function refresh(
+  invalidateNow = false,
+): Promise<Record<string, FirebaseRemoteConfigValue>> {
   if (invalidateNow) {
     remoteConfig.settings.minimumFetchIntervalMillis = 0;
   }
@@ -215,25 +243,31 @@ export async function refresh(invalidateNow = false) {
 
 
 /**
- * @return {!Object<string, *>}
+ * Returns all current Remote Config values.
+ *
+ * @return map of Remote Config keys to their values
  */
-export function values() {
+export function values(): Record<string, FirebaseRemoteConfigValue> {
   return remoteConfig.getAll();
 }
 
 
 /**
- * @return {boolean} whether to switch off and load an error page.
+ * Returns whether the site should switch off and load an error page.
+ *
+ * @return true if `switchOff` is enabled in Remote Config
  */
-export function switchOff() {
+export function switchOff(): boolean {
   return remoteConfig.getBoolean('switchOff');
 }
 
 
 /**
- * @return {?string} today's featured route
+ * Returns today's featured route during December, or `null` outside December.
+ *
+ * @return featured route name, or `null`
  */
-export function featuredRoute() {
+export function featuredRoute(): string | null {
   const today = new Date();
   if (today.getMonth() !== 11) {
     return null;
@@ -243,9 +277,11 @@ export function featuredRoute() {
 
 
 /**
- * @return {!Object} misc tracker flags, subset of Firebase config
+ * Returns miscellaneous tracker flags from Firebase Remote Config.
+ *
+ * @return tracker flag values
  */
-export function trackerFlags() {
+export function trackerFlags(): TrackerFlags {
   return {
     routeUrl: remoteConfig.getString('routeUrl'),
     showTracker: remoteConfig.getBoolean('showTracker'),
@@ -257,19 +293,23 @@ export function trackerFlags() {
 
 
 /**
- * @return {string} featureCard
+ * Returns the featured `loudCard` identifier.
+ *
+ * @return loudCard value from Remote Config
  */
-export function loudCard() {
+export function loudCard(): string {
   return remoteConfig.getString('loudCard');
 }
 
 
 /**
- * @param {?string} route to check
- * @param {boolean} fallback whether we are fallback mode
- * @return {?string} route to serve
+ * Resolves the scene name to serve for the given route.
+ *
+ * @param route route to check
+ * @param fallback whether we are in fallback mode
+ * @return scene name to serve, or `null` if locked in prod
  */
-export function sceneForRoute(route, fallback) {
+export function sceneForRoute(route: string | null | undefined, fallback: boolean): string | null {
   if (!route || route === 'index') {
     return indexScene(fallback);
   }
@@ -291,40 +331,49 @@ export function sceneForRoute(route, fallback) {
 
 
 /**
- * @param {string} route to redirect
- * @return {string|undefined} optional updated route
+ * Returns a redirect target for the given route, if configured.
+ *
+ * @param route route to redirect
+ * @return updated route, or `undefined` if no redirect applies
  */
-export function redirectRoute(route) {
+export function redirectRoute(route: string): string | undefined {
   if (route in memoized.sceneRedirect) {
     return memoized.sceneRedirect[route];
   }
   if (route === 'index') {
     return '';
   }
+  return undefined;
 }
 
 
 /**
- * @return {!Array<string>} video IDs
+ * Returns configured video route IDs.
+ *
+ * @return video IDs
  */
-export function videos() {
+export function videos(): readonly string[] {
   return memoized.videos;
 }
 
 
 /**
- * @return {!Array<string>} nav bar scene contents
+ * Returns configured nav bar scene IDs.
+ *
+ * @return nav bar scene contents
  */
-export function nav() {
+export function nav(): readonly string[] {
   return memoized.nav;
 }
 
 
 /**
- * @param {string} route to check if locked
- * @return {boolean} if locked
+ * Checks whether the given route is currently locked.
+ *
+ * @param route route to check
+ * @return true if locked
  */
-export function isLocked(route) {
+export function isLocked(route: string): boolean {
   const {sceneLock} = memoized;
 
   if (!(route in sceneLock)) {
@@ -345,9 +394,14 @@ export function isLocked(route) {
 }
 
 
-export function routesSnapshot() {
+/**
+ * Builds a snapshot of all configured locked routes and video routes.
+ *
+ * @return map of route names to lock/video metadata
+ */
+export function routesSnapshot(): Record<string, RouteSnapshotEntry> {
   const {sceneLock, videos} = memoized;
-  const out = {};
+  const out: Record<string, RouteSnapshotEntry> = {};
   for (const route in sceneLock) {
     out[route] = {
       locked: lockedTo(route),
@@ -358,19 +412,23 @@ export function routesSnapshot() {
     if (!(video in out)) {
       out[video] = {
         locked: undefined,
+        video: true,
       };
+    } else {
+      out[video].video = true;
     }
-    out[video].video = true;
   });
   return out;
 }
 
 
 /**
- * @param {string} route to return date locked until
- * @return {number|undefined} date within Dec locked until (0 for always)
+ * Returns the December day a route is locked until (0 for always locked), or `undefined` if unlocked.
+ *
+ * @param route route to inspect
+ * @return date within December locked until (0 for always), or `undefined`
  */
-export function lockedTo(route) {
+export function lockedTo(route: string): number | undefined {
   if (!isLocked(route)) {
     return undefined;
   }
@@ -381,9 +439,11 @@ export function lockedTo(route) {
 
 
 /**
- * @param {boolean} fallback whether to show old codebase
- * @return {string} the scene to show for "/" or "index"
+ * Returns the scene to show for `"/"` or `"index"`.
+ *
+ * @param fallback whether to show the fallback codebase
+ * @return index scene name
  */
-export function indexScene(fallback) {
+export function indexScene(fallback: boolean): string {
   return remoteConfig.getString(fallback ? 'fallbackIndexScene' : 'indexScene') || 'index';
 }

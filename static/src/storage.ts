@@ -14,15 +14,14 @@
  * limitations under the License.
  */
 
-let ls;
+let ls: Storage | null;
 
 try {
   // We need to catch this because Chrome might be throwing a security error.
   ls = window.localStorage;
-} catch (e) {
+} catch {
   ls = null;
 }
 
-ls = ls || {};
-
-export const localStorage = ls;
+/** Safe `window.localStorage` wrapper that falls back to an in-memory map if access throws. */
+export const localStorage: Storage | Record<string, string | number> = ls || {};
